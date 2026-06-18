@@ -1,0 +1,239 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Municipality {
+  ibge_code            String               @id @db.VarChar
+  name                 String?              @db.VarChar
+  uf                   String?              @db.Char(2)
+  alert_coverage       AlertCoverage[]
+  commercializations   Commercialization[]
+  fishing_ban_coverage FishingBanCoverage[]
+  fishing_records      FishingRecord[]
+  users                User[]
+
+  @@map("municipality")
+}
+
+model TypeLocation {
+  id              Int             @id @default(autoincrement())
+  name            String?         @db.VarChar
+  is_active       Boolean?
+  fishing_records FishingRecord[]
+
+  @@map("type_location")
+}
+
+model FishingMethod {
+  id              Int             @id @default(autoincrement())
+  name            String?         @db.VarChar
+  is_active       Boolean?
+  fishing_records FishingRecord[]
+
+  @@map("fishing_method")
+}
+
+model TargetGroup {
+  id                           Int                        @id @default(autoincrement())
+  name                         String?                    @db.VarChar
+  is_active                    Boolean?
+  fishing_record_target_groups FishingRecordTargetGroup[]
+  species                      Species[]
+
+  @@map("target_group")
+}
+
+model BuyerType {
+  id                       Int                      @id @default(autoincrement())
+  name                     String?                  @db.VarChar
+  is_active                Boolean?
+  commercialization_buyers CommercializationBuyer[]
+
+  @@map("buyer_type")
+}
+
+model Species {
+  id                     Int                    @id @default(autoincrement())
+  scientific_name        String?                @db.VarChar
+  main_name              String?                @db.VarChar
+  description            String?                @db.VarChar
+  is_active              Boolean?
+  fk_target_group_id     Int?
+  fishing_ban_species    FishingBanSpecies[]
+  fishing_record_species FishingRecordSpecies[]
+  target_group           TargetGroup?           @relation(fields: [fk_target_group_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_species_2")
+
+  @@map("species")
+}
+
+model User {
+  id                        Int              @id @default(autoincrement())
+  name                      String?          @db.VarChar
+  email                     String?          @db.VarChar
+  password                  String?          @db.VarChar
+  registration_date         DateTime?        @db.Date
+  user_type                 String?          @db.VarChar
+  is_active                 Boolean?
+  fk_municipality_ibge_code String?          @db.VarChar
+  alert_preference          AlertPreference?
+  fishing_records           FishingRecord[]
+  municipality              Municipality?    @relation(fields: [fk_municipality_ibge_code], references: [ibge_code], onDelete: Cascade, onUpdate: NoAction, map: "fk_user_2")
+
+  @@map("users")
+}
+
+model FishingRecord {
+  id                           Int                        @id @default(autoincrement())
+  fishing_date                 DateTime?                  @db.Date
+  return_time                  DateTime?                  @db.Time(6)
+  operating_cost               Decimal?                   @db.Decimal
+  status                       String?                    @db.VarChar
+  start_time                   DateTime?                  @db.Time(6)
+  fk_user_id                   Int?
+  fk_type_location_id          Int?
+  fk_fishing_method_id         Int?
+  fk_municipality_ibge_code    String?                    @db.VarChar
+  commercializations           Commercialization[]
+  user                         User?                      @relation(fields: [fk_user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_fishing_record_2")
+  type_location                TypeLocation?              @relation(fields: [fk_type_location_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_fishing_record_3")
+  fishing_method               FishingMethod?             @relation(fields: [fk_fishing_method_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_fishing_record_4")
+  municipality                 Municipality?              @relation(fields: [fk_municipality_ibge_code], references: [ibge_code], onDelete: Cascade, onUpdate: NoAction, map: "fk_fishing_record_5")
+  fishing_record_species       FishingRecordSpecies[]
+  fishing_record_target_groups FishingRecordTargetGroup[]
+
+  @@map("fishing_record")
+}
+
+model FishingRecordSpecies {
+  id                   Int            @id @default(autoincrement())
+  unit_value           Decimal?       @db.Decimal
+  quantity             Decimal?       @db.Decimal
+  commercialized       Boolean?
+  unit_measure         String?        @db.Char(1)
+  fk_species_id        Int?
+  fk_fishing_record_id Int?
+  species              Species?       @relation(fields: [fk_species_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_fishing_record_species_2")
+  fishing_record       FishingRecord? @relation(fields: [fk_fishing_record_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_fishing_record_species_3")
+
+  @@map("fishing_record_species")
+}
+
+model FishingRecordTargetGroup {
+  id                   Int            @id @default(autoincrement())
+  fk_target_group_id   Int?
+  fk_fishing_record_id Int?
+  target_group         TargetGroup?   @relation(fields: [fk_target_group_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_fishing_record_target_group_2")
+  fishing_record       FishingRecord? @relation(fields: [fk_fishing_record_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_fishing_record_target_group_3")
+
+  @@map("fishing_record_target_group")
+}
+
+model Commercialization {
+  id                        Int                      @id @default(autoincrement())
+  commercialization_date    DateTime?                @db.Date
+  total_value               Decimal?                 @db.Decimal
+  fk_fishing_record_id      Int?
+  fk_municipality_ibge_code String?                  @db.VarChar
+  fishing_record            FishingRecord?           @relation(fields: [fk_fishing_record_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_commercialization_2")
+  municipality              Municipality?            @relation(fields: [fk_municipality_ibge_code], references: [ibge_code], onDelete: Cascade, onUpdate: NoAction, map: "fk_commercialization_3")
+  commercialization_buyers  CommercializationBuyer[]
+
+  @@map("commercialization")
+}
+
+model CommercializationBuyer {
+  id                      Int                @id @default(autoincrement())
+  fk_buyer_type_id        Int?
+  fk_commercialization_id Int?
+  buyer_type              BuyerType?         @relation(fields: [fk_buyer_type_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_commercialization_buyer_2")
+  commercialization       Commercialization? @relation(fields: [fk_commercialization_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_commercialization_buyer_3")
+
+  @@map("commercialization_buyer")
+}
+
+model FishingBan {
+  id                  Int                @id @default(autoincrement())
+  name                String?            @db.VarChar
+  rule                String?            @db.VarChar
+  description         String?            @db.VarChar
+  fishing_ban_type    String?            @db.VarChar
+  is_active           Boolean?
+  fishing_ban_periods FishingBanPeriod[]
+
+  @@map("fishing_ban")
+}
+
+model FishingBanPeriod {
+  id                   Int                  @id @default(autoincrement())
+  start_date           DateTime?            @db.Date
+  end_date             DateTime?            @db.Date
+  observation          String?              @db.VarChar
+  start_in             DateTime?            @db.Date
+  valid_until          DateTime?            @db.Date
+  fk_fishing_ban_id    Int?
+  fishing_ban_coverage FishingBanCoverage[]
+  fishing_ban          FishingBan?          @relation(fields: [fk_fishing_ban_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_fishing_ban_period_2")
+  fishing_ban_species  FishingBanSpecies[]
+
+  @@map("fishing_ban_period")
+}
+
+model FishingBanSpecies {
+  id                       Int               @id @default(autoincrement())
+  fk_species_id            Int?
+  fk_fishing_ban_period_id Int?
+  species                  Species?          @relation(fields: [fk_species_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_fishing_ban_species_2")
+  fishing_ban_period       FishingBanPeriod? @relation(fields: [fk_fishing_ban_period_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_fishing_ban_species_3")
+
+  @@map("fishing_ban_species")
+}
+
+model FishingBanCoverage {
+  id                        Int               @id @default(autoincrement())
+  fk_municipality_ibge_code String?           @db.VarChar
+  fk_fishing_ban_period_id  Int?
+  municipality              Municipality?     @relation(fields: [fk_municipality_ibge_code], references: [ibge_code], onDelete: NoAction, onUpdate: NoAction, map: "fk_fishing_ban_coverage_2")
+  fishing_ban_period        FishingBanPeriod? @relation(fields: [fk_fishing_ban_period_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_fishing_ban_coverage_3")
+
+  @@map("fishing_ban_coverage")
+}
+
+model Alert {
+  id               Int             @id @default(autoincrement())
+  title            String?         @db.VarChar
+  description      String?         @db.VarChar
+  alert_type       String?         @db.VarChar
+  publication_date DateTime?       @db.Date
+  scope            String?         @db.VarChar
+  status           String?         @db.VarChar
+  alert_coverage   AlertCoverage[]
+
+  @@map("alert")
+}
+
+model AlertCoverage {
+  id                        Int           @id @default(autoincrement())
+  fk_alert_id               Int?
+  fk_municipality_ibge_code String?       @db.VarChar
+  alert                     Alert?        @relation(fields: [fk_alert_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_alert_coverage_2")
+  municipality              Municipality? @relation(fields: [fk_municipality_ibge_code], references: [ibge_code], onDelete: NoAction, onUpdate: NoAction, map: "fk_alert_coverage_3")
+
+  @@map("alert_coverage")
+}
+
+model AlertPreference {
+  id                Int      @id @default(autoincrement())
+  fishing_ban_alert Boolean?
+  news_alert        Boolean?
+  event_alert       Boolean?
+  system_alert      Boolean?
+  fk_user_id        Int?     @unique
+  user              User?    @relation(fields: [fk_user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_alert_preference_2")
+
+  @@map("alert_preference")
+}
